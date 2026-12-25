@@ -253,6 +253,14 @@ module MQTT
       encode_short(str.bytesize) + str
     end
 
+    # Encode binary data and return it (preceded by the length of the data)
+    def encode_data(data)
+      data = data.to_s
+      return encode_string(data) unless data.encoding == Encoding::BINARY
+
+      encode_short(data.bytesize) + data
+    end
+
     # Remove a 16-bit unsigned integer from the front of buffer
     def shift_short(buffer)
       bytes = buffer.slice!(0..1)
@@ -486,11 +494,11 @@ module MQTT
         body += encode_string(@client_id)
         unless will_topic.nil?
           body += encode_string(@will_topic)
-          # The MQTT v3.1 specification says that the payload is a UTF-8 string
-          body += encode_string(@will_payload)
+          # A UTF-8 string in MQTT v3.1, any sequence of bytes since v3.1.1
+          body += encode_data(@will_payload)
         end
         body += encode_string(@username) unless @username.nil?
-        body += encode_string(@password) unless @password.nil?
+        body += encode_data(@password) unless @password.nil?
         body
       end
 
@@ -516,7 +524,7 @@ module MQTT
           @will_qos = ((@connect_flags & 0x18) >> 3)
           @will_retain = ((@connect_flags & 0x20) >> 5) == 0x01
           @will_topic = shift_string(buffer)
-          # The MQTT v3.1 specification says that the payload is a UTF-8 string
+          # A UTF-8 string in MQTT v3.1, any sequence of bytes since v3.1.1
           @will_payload = shift_string(buffer)
         end
         if ((@connect_flags & 0x80) >> 7) == 0x01 && buffer.bytesize > 0
