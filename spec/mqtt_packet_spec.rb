@@ -539,6 +539,40 @@ describe MQTT::Packet::Connect do
       )
     end
 
+    it "should output the correct bytes for a packet with a binary will and password" do
+      packet = MQTT::Packet::Connect.new(
+        :client_id => 'myclient',
+        :will_topic => 'topic',
+        :will_payload => "\x08\xC4\x00".force_encoding('BINARY'),
+        :username => 'username',
+        :password => "\xFF\x00".force_encoding('BINARY')
+      )
+      expect(packet.to_s).to eq(
+        "\x10\x30"+
+        "\x00\x06MQIsdp"+
+        "\x03\xc6"+
+        "\x00\x0f"+
+        "\x00\x08myclient"+
+        "\x00\x05topic\x00\x03\x08\xC4\x00"+
+        "\x00\x08username"+
+        "\x00\x02\xFF\x00"
+      )
+    end
+
+    it "should convert a password in another encoding to UTF-8" do
+      packet = MQTT::Packet::Connect.new(
+        :client_id => 'myclient',
+        :username => 'username',
+        :password => "\xE9".force_encoding('ISO-8859-1')
+      )
+      expect(packet.to_s).to end_with("\x00\x02\xC3\xA9".force_encoding('BINARY'))
+    end
+
+    it "should output an empty will payload if there is none" do
+      packet = MQTT::Packet::Connect.new(:client_id => 'myclient', :will_topic => 'topic', :will_payload => nil)
+      expect(packet.to_s).to end_with("\x00\x05topic\x00\x00".force_encoding('BINARY'))
+    end
+
     it "should output the correct bytes for a packet with a username and password" do
       packet = MQTT::Packet::Connect.new(
         :client_id => 'myclient',
